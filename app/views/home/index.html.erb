@@ -2,12 +2,6 @@
   <%# Hero %>
   <section class="flex flex-col gap-14 pb-16 pt-10 md:pb-20 md:pt-20 lg:flex-row lg:items-center">
     <div class="flex min-w-0 flex-1 flex-col gap-6">
-      <div class="inline-flex items-center gap-2.5 self-start border border-stone-200 bg-white py-1.5 pl-2.5 pr-3.5 text-[13px] font-medium text-stone-700">
-        <span class="live-dot h-2 w-2 bg-green-600" aria-hidden="true"></span>
-        <% if @last_refreshed&.today? %>Updated today<% elsif @last_refreshed %>Updated <%= time_ago(@last_refreshed) %><% else %>Updated daily<% end %>
-        · <%= @country_total %> countries
-      </div>
-
       <h1 class="m-0 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] text-stone-900 sm:text-6xl">
         Travel advisories,<br>
         <span class="text-brand-700">global and updated daily.</span>

@@ -11,7 +11,6 @@ class HomeController < ApplicationController
     @country_total = countries.size
     @level_counts = (1..4).index_with { |level| @averages.count { |_, avg| avg == level } }
     @unrated_count = @country_total - @level_counts.values.sum
-    @last_refreshed = Advisory.maximum(:created_at)
 
     @search_index = countries.map do |country|
       level = @averages[country.id]
