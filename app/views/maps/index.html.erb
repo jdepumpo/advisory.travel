@@ -1,57 +1,95 @@
-<div id="map_container" class="sidebar_closed h-min">
-  <section id="map_card" class="h-min my-2">
-    <div class="flex bg-slate-300 rounded-t p-4 text-sm text-slate-700">
-      <svg class="w-5 h-5 inline mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-      <div>
-          <span class="font-medium">Select a country</span> to view latest advisories.
-      </div>
-    </div>
+<% content_for :meta_title, "Map | #{DEFAULT_META["meta_name"]} | #{DEFAULT_META["meta_description"]}" %>
 
-    <div id="map"
-      class="h-[50vh] md:h-[75vh] w-full relative"
-      data-show-map="true"
-      data-world-advisory-map="true">
-      <div id="loading-background" class="absolute z-10 flex inset-0 bg-slate-600/50">
-        <p id="spinner" class="absolute text-center top-1/2 left-1/2 right-1/2 z-20 text-4xl text-amber-800 animate-bounce"><%= heroicon "sparkles", options: { class: "h-12 w-12"} %></p>
-      </div>
+<div class="mx-auto max-w-6xl">
+  <header class="flex flex-col gap-5 pb-6 pt-10 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col gap-2">
+      <h1 class="m-0 text-5xl font-bold tracking-[-0.03em]">Map</h1>
+      <p class="m-0 text-lg text-stone-600">Every country coloured by its overall advice. Tap a country to see its latest advisories.</p>
     </div>
+    <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-2 p-0 text-[13px] font-medium text-stone-700" aria-label="Map legend">
+      <% (1..4).each do |level| %>
+        <li class="flex items-center gap-2"><span class="h-3 w-3 <%= advisory_level_style(level)[:dot] %>" aria-hidden="true"></span><%= advisory_level_style(level)[:name] %></li>
+      <% end %>
+      <li class="flex items-center gap-2"><span class="h-3 w-3 bg-stone-300" aria-hidden="true"></span>No advisory</li>
+    </ul>
+  </header>
 
-    <div class="flex flex-wrap gap-2 md:flex-row md:gap-x-4 bg-slate-300 rounded-b p-2 text-sm text-slate-700 justify-center items-center">
-      <span class="bg-[#228b22]/50 p-2 rounded-sm font-semibold">No Advisory</span>
-      <span class="bg-[#ffd800]/50 p-2 rounded-sm font-semibold">Exercise Caution</span>
-      <span class="bg-[#ff8c00]/50 p-2 rounded-sm font-semibold">Reconsider Travel</span>
-      <span class="bg-[#ae0c00]/50 p-2 rounded-sm font-semibold">Do Not Travel</span>
-    </div>
-  </section>
-
-  <%= turbo_frame_tag "country_info" do %>
-    <% if params[:country] %>
-      <section class="items-stretch card my-2 rounded-lg sm:rounded-sm">
-      <div id="sidebar_container" class="closed">
-        <div class="flex justify-end">
-          <button onClick="
-          const grid = document.getElementById('map_container');
-          grid.classList.replace('sidebar_open', 'sidebar_closed');
-          const frame = document.getElementById('country_info');
-          frame.innerHTML = '';"
-          class="p-2 rounded-sm bg-slate-300"><%= heroicon "x-circle", options: { class: "text-slate-700 text-2xl block" } %></button>
+  <div id="map_container" class="sidebar_closed">
+    <section id="map_card" aria-label="World advisory map" class="relative overflow-hidden border border-stone-200 bg-white">
+      <div id="map"
+        class="relative h-[60vh] w-full md:h-[72vh]"
+        data-show-map="true"
+        data-world-advisory-map="true">
+        <div id="loading-background" class="absolute inset-0 z-10 flex items-center justify-center bg-paper/70">
+          <p id="spinner" class="m-0 flex items-center gap-3 border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 shadow-sm" role="status">
+            <span class="h-4 w-4 rounded-full border-2 border-stone-300 border-t-brand-700 motion-safe:animate-spin" aria-hidden="true"></span>
+            Loading the map…
+          </p>
         </div>
       </div>
-      <% if @country %>
-        <%= render partial: "/countries/partials/country_summary", locals: { country: @country, country_info: @country_info } %>
-        <% if @advisories.present? %>
-        <hr class="mt-8">
-          <div class="grid divide-y divide-neutral-200 mt-8">
-            <%= render partial: "countries/partials/advisories/avg_advisory", locals: { advisory: @advisories } %>
-            <a class="p-3 rounded-sm no-underline bg-amber-800 text-center font-bold text-white" target="_top" href="<%= country_path(@country.alpha2) %>">See All Advisories</a>
-          </div>
-        <% else %>
-          <%= render "countries/partials/advisories/no_advisory" %>
-        <% end %>
-      <% else %>
-        <%= render "countries/partials/advisories/no_advisory" %>
+    </section>
+
+    <%= turbo_frame_tag "country_info", class: "block" do %>
+      <% if params[:country] %>
+        <section class="relative flex h-full flex-col gap-5 overflow-y-auto border border-stone-200 bg-white p-6 shadow-[0_24px_48px_-32px_rgba(28,25,23,0.35)] md:max-h-[72vh]">
+          <button type="button" aria-label="Close country details"
+            class="absolute right-3 top-3 inline-flex h-11 w-11 cursor-pointer items-center justify-center text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+            onclick="document.getElementById('map_container').classList.replace('sidebar_open', 'sidebar_closed'); document.getElementById('country_info').innerHTML = '';">
+            <%= heroicon "x-mark", options: { class: "h-5 w-5", "aria-hidden": true } %>
+          </button>
+
+          <% if @country %>
+            <% style = advisory_level_style(@level) %>
+            <div class="flex flex-col gap-1 pr-10">
+              <span class="font-mono text-xs uppercase text-stone-500"><%= [@country.subregion, @country.region].compact_blank.first || "—" %></span>
+              <h2 class="m-0 flex items-center gap-2.5 text-3xl font-bold tracking-tight">
+                <span class="text-[0.85em]" aria-hidden="true"><%= @country_info&.emoji_flag %></span><%= @country.name %>
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-4 px-4 py-3.5 <%= style[:tint] %>">
+              <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center font-mono text-lg font-medium <%= style[:badge] %>"><%= @level.to_i.between?(1, 4) ? @level : "–" %></span>
+              <span class="flex flex-col">
+                <span class="text-xs font-semibold uppercase tracking-wide opacity-80">Overall advice</span>
+                <span class="text-lg font-semibold"><%= style[:name] %></span>
+              </span>
+            </div>
+
+            <% if @advisories.any? %>
+              <ul class="m-0 flex list-none flex-col p-0">
+                <% @advisories.each do |advisory| %>
+                  <% advisory_style = advisory_level_style(advisory.level) %>
+                  <li class="flex items-center justify-between gap-3 border-t border-stone-100 py-3 first:border-t-0 first:pt-0">
+                    <span class="flex flex-col">
+                      <span class="text-[15px] font-semibold"><%= issuer_short_name(advisory.issuer.name) %></span>
+                      <span class="font-mono text-xs text-stone-500"><%= days_ago(advisory.pub_date) %></span>
+                    </span>
+                    <span class="inline-flex items-center gap-2 whitespace-nowrap px-3 py-1 text-[13px] font-semibold <%= advisory_style[:tint] %>">
+                      <span class="h-2 w-2 <%= advisory_style[:dot] %>" aria-hidden="true"></span><%= advisory_style[:name] %>
+                    </span>
+                  </li>
+                <% end %>
+              </ul>
+            <% else %>
+              <p class="m-0 text-[15px] leading-relaxed text-stone-600">No advisories are currently available for <%= @country.name %>.</p>
+            <% end %>
+
+            <dl class="m-0 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-stone-100 pt-4">
+              <% if @country.capital.present? %>
+                <div><dt class="font-mono text-xs uppercase text-stone-500">Capital</dt><dd class="m-0 mt-0.5 text-[15px] font-medium"><%= @country.capital %></dd></div>
+              <% end %>
+              <% if @country_info&.currency %>
+                <div><dt class="font-mono text-xs uppercase text-stone-500">Currency</dt><dd class="m-0 mt-0.5 text-[15px] font-medium"><%= @country_info.currency.iso_code %> <span class="text-stone-500"><%= @country_info.currency.symbol %></span></dd></div>
+              <% end %>
+            </dl>
+
+            <%= link_to "See all advisories", country_path(@country.alpha2), target: "_top",
+                  class: "mt-auto inline-flex h-12 items-center justify-center bg-brand-700 px-5 text-[15px] font-semibold text-white hover:bg-brand-800 hover:text-white" %>
+          <% else %>
+            <p class="m-0 pr-10 text-[15px] leading-relaxed text-stone-600">We don't have advisory information for this place yet.</p>
+          <% end %>
+        </section>
       <% end %>
-      </section>
     <% end %>
-  <% end %>
+  </div>
 </div>

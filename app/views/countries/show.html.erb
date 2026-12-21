@@ -1,25 +1,93 @@
 <% content_for :meta_title, "#{@country.name} Travel Advisories | #{DEFAULT_META["meta_name"]} | #{DEFAULT_META["meta_description"]}" %>
+<% level_style = advisory_level_style(@level) %>
 
-<%= link_to "World", countries_path %> &gt; <%= link_to @country.region, countries_path("q[region_start]": @country.region) %> &gt; <%= link_to @country_info.subregion, countries_path("q[subregion_start]": @country.subregion) %> &gt; <%= @country.name %>
+<div class="mx-auto max-w-6xl">
+  <nav aria-label="Breadcrumb" class="pt-4 text-sm text-stone-500">
+    <ol class="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0">
+      <li><%= link_to "World", countries_path, class: "text-stone-600 hover:text-stone-900" %></li>
+      <% if @country.region.present? %>
+        <li aria-hidden="true">/</li>
+        <li><%= link_to @country.region, countries_path(q: { region_eq: @country.region }), class: "text-stone-600 hover:text-stone-900" %></li>
+      <% end %>
+      <% if @country.subregion.present? %>
+        <li aria-hidden="true">/</li>
+        <li><%= link_to @country.subregion, countries_path(q: { subregion_eq: @country.subregion }), class: "text-stone-600 hover:text-stone-900" %></li>
+      <% end %>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="text-stone-900"><%= @country.name %></li>
+    </ol>
+  </nav>
 
-<div class="grid grid-flow-row md:grid-flow-col md:grid-cols-3 gap-2 md:gap-4">
-  <div class="card my-4 col-span-2 md:col-span-1">
-    <%= render partial: "/countries/partials/country_summary", locals: { country: @country, country_info: @country_info } %>
-  </div>
-  <div class="grid grid-flow-row col-span-2">
-    <section class="card my-4">
-      <h2>Travel Advisories</h2>
-      <% if @advisories.present? %>
-        <div>
-          <%= render partial: "countries/partials/advisories/avg_advisory", locals: { advisory: @advisories } %>
-        </div>
-        <hr />
-        <div class="grid divide-y divide-neutral-200 mt-8">
-          <%= render partial: "countries/partials/advisories/advisory", collection: @advisories %>
-        </div>
+  <%# Heading and overall verdict %>
+  <header class="flex flex-col gap-8 pb-10 pt-8 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col gap-3">
+      <h1 class="m-0 flex items-center gap-4 text-5xl font-bold tracking-[-0.03em] sm:text-6xl">
+        <span class="text-[0.8em]" aria-hidden="true"><%= @country_info&.emoji_flag %></span><%= @country.name %>
+      </h1>
+      <p class="m-0 text-lg text-stone-600">
+        <% if @advisories.any? %>
+          <%= pluralize(@advisories.size, "active advisory") %><% if @latest&.pub_date %> · latest <%= days_ago(@latest.pub_date) %> from <%= issuer_short_name(@latest.issuer.name) %><% end %>
+        <% else %>
+          No active advisories
+        <% end %>
+      </p>
+    </div>
+
+    <div class="flex items-center gap-4 self-start px-5 py-4 lg:self-auto <%= level_style[:tint] %>">
+      <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center font-mono text-xl font-medium <%= level_style[:badge] %>"><%= @level.to_i.between?(1, 4) ? @level : "–" %></span>
+      <span class="flex flex-col">
+        <span class="text-xs font-semibold uppercase tracking-wide opacity-80">Overall advice</span>
+        <span class="text-xl font-semibold"><%= level_style[:name] %></span>
+      </span>
+    </div>
+  </header>
+
+  <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
+    <%# Advisories %>
+    <section aria-labelledby="advisories-title" class="flex min-w-0 flex-1 flex-col gap-4">
+      <h2 id="advisories-title" class="m-0 text-2xl font-bold tracking-tight">Advisories by government</h2>
+
+      <% if @advisories.any? %>
+        <%= render partial: "countries/partials/advisories/advisory", collection: @advisories %>
       <% else %>
-        <%= render "countries/partials/advisories/no_advisory" %>
+        <div class="border border-stone-200 bg-white p-6 text-[15px] leading-relaxed text-stone-600">
+          No advisories are currently available. This could be for a variety of reasons, including how the U.S. Department of State categorizes and releases travel advisories. We are working to expand our sources and country coverage.
+        </div>
       <% end %>
     </section>
+
+    <%# Map and quick facts %>
+    <aside aria-label="About <%= @country.name %>" class="flex w-full flex-col gap-4 lg:sticky lg:top-24 lg:w-[380px] lg:shrink-0">
+      <% if @country_info %>
+        <div class="overflow-hidden border border-stone-200 bg-white">
+          <div id="map"
+            class="h-64 w-full"
+            data-show-map="true"
+            data-country-min-lat="<%= @country_info.min_latitude %>"
+            data-country-min-long="<%= @country_info.min_longitude %>"
+            data-country-max-lat="<%= @country_info.max_latitude %>"
+            data-country-max-long="<%= @country_info.max_longitude %>">
+          </div>
+        </div>
+      <% end %>
+
+      <div class="border border-stone-200 bg-white p-6">
+        <h2 class="m-0 text-[15px] font-semibold">Quick facts</h2>
+        <dl class="m-0 mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
+          <% if @country.capital.present? %>
+            <div><dt class="font-mono text-xs uppercase text-stone-500">Capital</dt><dd class="m-0 mt-1 text-[15px] font-medium"><%= @country.capital %></dd></div>
+          <% end %>
+          <% if @country_info&.currency %>
+            <div><dt class="font-mono text-xs uppercase text-stone-500">Currency</dt><dd class="m-0 mt-1 text-[15px] font-medium"><%= @country_info.currency.name %> <span class="font-mono text-sm text-stone-500"><%= @country_info.currency.symbol %> <%= @country_info.currency.iso_code %></span></dd></div>
+          <% end %>
+          <% if @country.drives_on.present? %>
+            <div><dt class="font-mono text-xs uppercase text-stone-500">Drives on the</dt><dd class="m-0 mt-1 text-[15px] font-medium"><%= @country.drives_on.capitalize %></dd></div>
+          <% end %>
+          <% if @country.population.present? %>
+            <div><dt class="font-mono text-xs uppercase text-stone-500">Population</dt><dd class="m-0 mt-1 text-[15px] font-medium">~<%= number_to_human(@country.population) %></dd></div>
+          <% end %>
+        </dl>
+      </div>
+    </aside>
   </div>
 </div>

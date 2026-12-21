@@ -25,4 +25,10 @@ namespace :countries do
     ) + "\n")
     puts "Wrote #{details.size} countries to #{path}"
   end
+
+  desc "Regenerate static_data/world_dots.json, the home page's dot map, from countries.geojson"
+  task dot_map: :environment do
+    count = WorldDotMap.generate!
+    puts "Wrote #{count} dots to #{WorldDotMap::DOTS_PATH}"
+  end
 end

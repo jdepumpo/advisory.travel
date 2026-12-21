@@ -1,12 +1,20 @@
 /* Pagy 43 series_nav: <nav class="pagy series-nav"><a ...>...</a></nav> */
+.pagy.series-nav {
+  @apply inline-flex flex-wrap items-center justify-center gap-1;
+}
+
 .pagy.series-nav a {
-  @apply text-xl p-2;
+  @apply inline-flex h-10 min-w-10 items-center justify-center px-3 text-[15px] font-medium text-stone-700;
+}
+
+.pagy.series-nav a:not([aria-disabled="true"]):hover {
+  @apply bg-stone-100 text-stone-900;
 }
 
 .pagy.series-nav a[aria-current="page"] {
-  @apply bg-amber-600 text-white rounded-sm;
+  @apply bg-brand-700 text-white;
 }
 
 .pagy.series-nav a[aria-disabled="true"]:not([aria-current]) {
-  @apply text-neutral-400;
+  @apply text-stone-400;
 }

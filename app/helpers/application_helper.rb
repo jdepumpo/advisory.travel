@@ -10,10 +10,11 @@ module ApplicationHelper
   end
 
   def nav_link_class(section, extra = nil)
+    base = "text-[15px] font-medium transition-colors #{extra}"
     if section == controller_name
-      "bg-amber-900 text-white px-3 py-2 rounded-md text-sm font-medium #{extra}"
+      "#{base} text-stone-900"
     else
-      "text-amber-300 hover:bg-amber-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium #{extra}"
+      "#{base} text-stone-600 hover:text-stone-900"
     end
   end
 
@@ -25,6 +26,17 @@ module ApplicationHelper
     return "on an unknown date" if time_object.blank?
 
     "#{time_ago_in_words(time_object)} ago"
+  end
+
+  # For date-only values (like pub_date), where hours would be misleading.
+  def days_ago(date)
+    return "unknown date" if date.blank?
+
+    days = (Date.current - date.to_date).to_i
+    return "today" if days <= 0
+    return "yesterday" if days == 1
+
+    "#{days} days ago"
   end
 
   def format_time(time_object)

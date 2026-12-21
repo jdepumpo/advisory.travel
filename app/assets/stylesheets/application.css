@@ -12,8 +12,27 @@
 @import './components/cards.css' layer(utilities);
 @import './components/pagination.css' layer(utilities);
 @import './components/overrides.css' layer(utilities);
+@import './components/home.css' layer(utilities);
 
 @plugin '@tailwindcss/forms';
+
+@theme {
+  --color-paper: #FAFAF7;
+  /* British racing green, built around brand-700 (#004225) */
+  --color-brand-50: #EEF5F1;
+  --color-brand-100: #D7E8DE;
+  --color-brand-200: #B0D1BE;
+  --color-brand-300: #7FB396;
+  --color-brand-400: #4D9070;
+  --color-brand-500: #2A7352;
+  --color-brand-600: #145C3D;
+  --color-brand-700: #004225;
+  --color-brand-800: #00351E;
+  --color-brand-900: #002E1A;
+  --color-brand-950: #001A0F;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+}
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,

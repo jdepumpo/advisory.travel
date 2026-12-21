@@ -3,7 +3,11 @@ class MapsController < ApplicationController
   def index
     @country = Country.find_by(alpha2: (params[:country]))
     @country_info = ISO3166::Country[params[:country]]
-    @advisories = Advisory.where(country: @country).order(pub_date: :desc)
+    @advisories = Advisory.where(country: @country).includes(:issuer)
+                          .order(Advisory.arel_table[:pub_date].desc.nulls_last).to_a
+    levels = @advisories.filter_map(&:level)
+    @level = (levels.sum.to_f / levels.size).to_i if levels.any?
+    @latest = @advisories.first
   end
 
   # Country shapes with each country's current average advisory level merged in.
