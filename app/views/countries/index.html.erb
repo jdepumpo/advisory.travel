@@ -1,65 +1,135 @@
 <% content_for :meta_title, "Countries | #{DEFAULT_META["meta_name"]} | #{DEFAULT_META["meta_description"]}" %>
-<h1>Countries</h1>
 
-<%= search_form_for @q, data: { turbo_frame: "search" } do |f| %>
-  <div class="grid grid-cols-2 grid-rows-2 md:grid-cols-4 md:grid-rows-1 gap-3">
-    <div class="relative col-span-2 justify-stretch">
-      <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
-        <%= heroicon "magnifying-glass" %>
-      </div>
-      <%= f.text_field :name_cont, class: "search-input p-3 pl-10 text-sm", onkeyup: "search()", placeholder: "Country Name" %>
-    </div>
-    <div class="relative">
-      <div class="flex absolute inset-y-1 left-0 items-center pl-3 pointer-events-none">
-        <%= heroicon "globe-alt" %>
-      </div>
-      <%= f.select :region_eq, @regions, { include_blank: "World" }, { class: "region-input p-3 pl-10 text-sm", onchange: "search()" } %>
-    </div>
-    <div class="relative">
-      <div class="flex absolute inset-y-0 left-0 items-center pl-3 pointer-events-none">
-        <%= heroicon "flag" %>
-      </div>
-      <%= f.select :advisories_level_eq, [["Normal Precautions", 1], ["Increased Caution", 2], ["Reconsider Travel", 3], ["Do Not Travel", 4]], { include_blank: "All Levels" }, { class: "level-input p-3 pl-10 text-sm", onchange: "search()" } %>
-    </div>
-  </div>
-<% end %>
+<div class="mx-auto max-w-6xl">
+  <header class="flex flex-col gap-2 pb-8 pt-10">
+    <h1 class="m-0 text-5xl font-bold tracking-[-0.03em]">Countries</h1>
+    <p class="m-0 text-lg text-stone-600">Every country we track, with its overall advisory level. Filter by name, region or level.</p>
+  </header>
 
-<%= turbo_frame_tag "search", target: "_top" do %>
-  <div class="mt-8 widetable">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col" class="w-2"><!--Country Flag--></th>
-          <th scope="col"><%= sort_link(@q, :name) %></th>
-          <th scope="col"><%= sort_link(@q, :region) %></th>
-          <th scope="col" class="text-center"><%= sort_link(@q, :advisories_level) %></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @countries.each do |country| %>
-          <tr style="cursor: pointer; cursor: hand;" onclick="window.location='<%= country_path(country.alpha2) %>';">
-            <td class="w-2">
-              <%= link_to get_emoji_flag(country.alpha2), country_path(country.alpha2) %>
-            </td>
-            <td>
-              <%= link_to country.name, country_path(country.alpha2), class: "text-amber-900 outline-hidden font-bold" %>
-            </td>
-            <td>
-              <%= country.region %>
-            </td>
-            <td class="text-center">
-              <% advisory_level = country.advisories.average(:level).to_i %>
-              <span class="px-4 py-2 rounded-sm inline-block <%= advisory_level(advisory_level)[:color] %>">
-                <%= advisory_level(advisory_level)[:name] %>
-              </span>
-            </td>
+  <%= search_form_for @q, data: { turbo_frame: "search" }, class: "country_search" do |f| %>
+    <% if @filters["subregion_eq"] %><%= f.hidden_field :subregion_eq %><% end %>
+    <div class="grid grid-cols-1 gap-3 border border-stone-200 bg-white p-3 sm:grid-cols-2 md:grid-cols-4">
+      <div class="relative sm:col-span-2">
+        <label for="q_name_i_cont" class="sr-only">Country name</label>
+        <%= heroicon "magnifying-glass", options: { class: "pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500", "aria-hidden": true } %>
+        <%= f.text_field :name_i_cont, class: "search-input m-0! h-12 max-w-none! border-stone-300 bg-white pl-11 text-[15px] placeholder:text-stone-400 focus:border-brand-700! focus:ring-4! focus:ring-brand-700/15!", onkeyup: "search()", placeholder: "Search by country name", autocomplete: "off" %>
+      </div>
+      <div class="relative">
+        <label for="q_region_eq" class="sr-only">Region</label>
+        <%= heroicon "globe-alt", options: { class: "pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500", "aria-hidden": true } %>
+        <%= f.select :region_eq, @regions, { include_blank: "World" }, { class: "region-input m-0! h-12 max-w-none! border-stone-300 bg-white pl-11 text-[15px] focus:border-brand-700! focus:ring-4! focus:ring-brand-700/15!", onchange: "document.getElementById('q_subregion_eq')?.remove(); search()" } %>
+      </div>
+      <div class="relative">
+        <label for="q_overall_level_eq" class="sr-only">Advisory level</label>
+        <%= heroicon "flag", options: { class: "pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500", "aria-hidden": true } %>
+        <%= f.select :overall_level_eq, (1..4).map { |l| ["#{l} · #{advisory_level_style(l)[:name]}", l] }, { include_blank: "All levels" }, { class: "level-input m-0! h-12 max-w-none! border-stone-300 bg-white pl-11 text-[15px] focus:border-brand-700! focus:ring-4! focus:ring-brand-700/15!", onchange: "search()" } %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= turbo_frame_tag "search", target: "_top" do %>
+    <% region = @filters["region_eq"] %>
+    <% subregion = @filters["subregion_eq"] %>
+    <% level = @filters["overall_level_eq"].to_i %>
+    <% chip = "inline-flex h-8 items-center gap-1.5 border border-stone-200 bg-white pl-3 pr-2 text-[13px] font-medium text-stone-700 hover:border-stone-400 hover:text-stone-900" %>
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <nav aria-label="Filtered by place" class="text-sm text-stone-600">
+        <ol class="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0">
+          <li class="font-semibold text-stone-900"><%= pluralize(@pagy.count, "country") %> in</li>
+          <li>
+            <% if region %>
+              <%= link_to "World", countries_path(q: @filters.except("region_eq", "subregion_eq")), class: "text-stone-600 hover:text-stone-900" %>
+            <% else %>
+              <span aria-current="page" class="text-stone-900">World</span>
+            <% end %>
+          </li>
+          <% if region %>
+            <li aria-hidden="true">/</li>
+            <li>
+              <% if subregion %>
+                <%= link_to region, countries_path(q: @filters.except("subregion_eq")), class: "text-stone-600 hover:text-stone-900" %>
+              <% else %>
+                <span aria-current="page" class="text-stone-900"><%= region %></span>
+              <% end %>
+            </li>
+          <% end %>
+          <% if subregion %>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" class="text-stone-900"><%= subregion %></li>
+          <% end %>
+        </ol>
+      </nav>
+
+      <% if @filters.except("s").any? %>
+        <div class="flex flex-wrap items-center gap-2">
+          <% if subregion %>
+            <%= link_to countries_path(q: @filters.except("subregion_eq")), class: chip, aria: { label: "Remove filter: #{subregion}" } do %>
+              <%= subregion %><%= heroicon "x-mark", options: { class: "h-4 w-4 text-stone-400", "aria-hidden": true } %>
+            <% end %>
+          <% elsif region %>
+            <%= link_to countries_path(q: @filters.except("region_eq")), class: chip, aria: { label: "Remove filter: #{region}" } do %>
+              <%= region %><%= heroicon "x-mark", options: { class: "h-4 w-4 text-stone-400", "aria-hidden": true } %>
+            <% end %>
+          <% end %>
+          <% if @filters["name_i_cont"] %>
+            <%= link_to countries_path(q: @filters.except("name_i_cont")), class: chip, aria: { label: "Remove filter: name contains #{@filters["name_i_cont"]}" } do %>
+              “<%= @filters["name_i_cont"] %>”<%= heroicon "x-mark", options: { class: "h-4 w-4 text-stone-400", "aria-hidden": true } %>
+            <% end %>
+          <% end %>
+          <% if level.between?(1, 4) %>
+            <%= link_to countries_path(q: @filters.except("overall_level_eq")), class: chip, aria: { label: "Remove filter: #{advisory_level_style(level)[:name]}" } do %>
+              <span class="h-2 w-2 <%= advisory_level_style(level)[:dot] %>" aria-hidden="true"></span><%= advisory_level_style(level)[:name] %><%= heroicon "x-mark", options: { class: "h-4 w-4 text-stone-400", "aria-hidden": true } %>
+            <% end %>
+          <% end %>
+          <%= link_to "Clear all", countries_path, class: "ml-1 text-[13px] font-semibold" %>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="mt-3 overflow-x-auto border border-stone-200 bg-white">
+      <table class="m-0 w-full text-left text-[15px]">
+        <thead class="border-b border-stone-200 bg-stone-50 font-mono text-xs uppercase text-stone-500 [&_a]:text-stone-600 [&_a:hover]:text-stone-900">
+          <tr>
+            <th scope="col" class="w-12 py-3 pl-5 pr-0 sm:pl-6"><span class="sr-only">Flag</span></th>
+            <th scope="col" class="px-4 py-3 font-medium"><%= sort_link(@q, :name) %></th>
+            <th scope="col" class="hidden px-4 py-3 font-medium sm:table-cell"><%= sort_link(@q, :region) %></th>
+            <th scope="col" class="hidden py-3 pl-4 pr-6 text-right font-medium sm:table-cell"><%= sort_link(@q, :overall_level, "Level") %></th>
           </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+          <% @countries.each do |country| %>
+            <% levels = country.advisories.filter_map(&:level) %>
+            <% level = levels.any? ? (levels.sum.to_f / levels.size).to_i : nil %>
+            <% style = advisory_level_style(level) %>
+            <tr class="cursor-pointer transition-colors hover:bg-stone-50" onclick="window.location='<%= country_path(country.alpha2) %>';">
+              <td class="w-12 py-3.5 pl-5 pr-0 align-top text-xl sm:pl-6 sm:align-middle" aria-hidden="true"><%= get_emoji_flag(country.alpha2) %></td>
+              <td class="px-4 py-3.5">
+                <%= link_to country.name, country_path(country.alpha2), class: "font-semibold text-stone-900 hover:text-brand-700" %>
+                <span class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
+                  <span class="text-[13px] text-stone-500"><%= country.region.presence || "—" %></span>
+                  <span class="inline-flex items-center gap-1.5 text-[13px] font-medium text-stone-700"><span class="h-2 w-2 <%= style[:dot] %>" aria-hidden="true"></span><%= style[:name] %></span>
+                </span>
+              </td>
+              <td class="hidden px-4 py-3.5 text-stone-600 sm:table-cell"><%= country.region.presence || "—" %></td>
+              <td class="hidden py-3.5 pl-4 pr-6 text-right sm:table-cell">
+                <span class="inline-flex items-center gap-2 whitespace-nowrap px-3 py-1 text-[13px] font-semibold <%= style[:tint] %>">
+                  <span class="h-2 w-2 <%= style[:dot] %>" aria-hidden="true"></span>
+                  <span><% if level.to_i.between?(1, 4) %><span class="font-mono"><%= level %></span> · <% end %><%= style[:name] %></span>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+          <% if @countries.empty? %>
+            <tr>
+              <td colspan="4" class="px-6 py-10 text-center text-stone-500">No countries match those filters.</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
 
-  <div class="text-center mt-10">
-    <%== @pagy.series_nav %>
-  </div>
-<% end %>
+    <div class="mt-8 text-center">
+      <%== @pagy.series_nav %>
+    </div>
+  <% end %>
+</div>

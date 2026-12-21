@@ -1,21 +1,157 @@
-<div class="flex flex-col text-center my-24 items-center">
-  <h1 class="tracking-tight text-gray-900 sm:text-5xl md:text-6xl">
-    <span>Travel advisories,</span><br>
-    <span class="text-amber-700">global and updated daily.</span>
-  </h1>
+<div class="mx-auto max-w-6xl">
+  <%# Hero %>
+  <section class="flex flex-col gap-14 pb-16 pt-10 md:pb-20 md:pt-20 lg:flex-row lg:items-center">
+    <div class="flex min-w-0 flex-1 flex-col gap-6">
+      <div class="inline-flex items-center gap-2.5 self-start border border-stone-200 bg-white py-1.5 pl-2.5 pr-3.5 text-[13px] font-medium text-stone-700">
+        <span class="live-dot h-2 w-2 bg-green-600" aria-hidden="true"></span>
+        <% if @last_refreshed&.today? %>Updated today<% elsif @last_refreshed %>Updated <%= time_ago(@last_refreshed) %><% else %>Updated daily<% end %>
+        · <%= @country_total %> countries
+      </div>
 
-  <p class="mt-5 mb-10 m-auto max-w-3xl text-gray-500 sm:text-lg md:text-xl">Travel Advisories collects travel advisories for nearly every country in the world. We continuously update our advisories so that you always have the latest information available.</p>
+      <h1 class="m-0 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] text-stone-900 sm:text-6xl">
+        Travel advisories,<br>
+        <span class="text-brand-700">global and updated daily.</span>
+      </h1>
 
-  <section class="flex flex-col gap-3 md:flex-row md:gap-6 items-center justify-items-between">
-    <%= link_to "All Countries", countries_path, class: "btn" %>
-    <section>
-      <label class="hidden" for="country_selector">Select a Country</label>
-      <select class="btn btn-outline max-w-xs md:max-w-sm" id="country_selector" onchange="const elem = document.getElementById('country_selector'); window.location = (elem.value);">
-        <option>Select a Country</option>
-        <% @countries.order(name: :asc).each do |country| %>
-          <option id="country" value="<%= country_path(country.alpha2) %>"><%= country.name %> <%= get_emoji_flag(country.alpha2) %></option>
+      <p class="m-0 max-w-[540px] text-lg leading-relaxed text-stone-600 md:text-[19px]">
+        Global travel guidance from multiple sources, updated daily to keep travelers informed.
+      </p>
+
+      <%= form_with url: countries_path, method: :get, local: true, class: "country-search relative max-w-[560px]", data: { turbo: false } do %>
+        <label for="country-search-input" class="sr-only">Search for a country</label>
+        <div class="search-box flex h-15 items-center gap-3 border border-stone-300 bg-white pl-5 pr-2 shadow-xs transition-shadow focus-within:border-brand-700 focus-within:ring-4 focus-within:ring-brand-700/15">
+          <%= heroicon "magnifying-glass", options: { class: "h-5 w-5 shrink-0 text-stone-500", "aria-hidden": true } %>
+          <input id="country-search-input" name="q[name_i_cont]" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Where are you going?"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="country-search-results"
+                 class="country-search-input m-0! h-11 min-w-0 max-w-none! flex-1 border-0! bg-transparent p-0 text-[17px] text-stone-900 shadow-none placeholder:text-stone-400 focus:ring-0!">
+          <button type="submit" class="h-11 shrink-0 cursor-pointer bg-stone-900 px-4.5 text-[15px] font-semibold text-white hover:bg-stone-800">Search</button>
+        </div>
+        <ul id="country-search-results" role="listbox" aria-label="Matching countries"
+            class="country-search-results absolute inset-x-0 top-[68px] z-20 m-0 hidden list-none border border-stone-200 bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(28,25,23,0.25)]"></ul>
+        <script type="application/json" class="country-search-data"><%= json_escape(@search_index.to_json).html_safe %></script>
+      <% end %>
+
+      <% if @popular.any? %>
+        <div class="flex flex-wrap items-center gap-2 text-sm text-stone-500">
+          <span class="mr-1">Popular:</span>
+          <% @popular.each do |country| %>
+            <%= link_to country.name, country_path(country.alpha2),
+                  class: "inline-flex h-9 items-center border border-stone-200 bg-white px-3.5 text-sm text-stone-700 hover:border-stone-400 hover:text-stone-900" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Today's snapshot %>
+    <aside aria-labelledby="snapshot-title" class="flex w-full min-w-0 flex-col gap-5 border border-stone-200 bg-white p-7 shadow-[0_24px_48px_-32px_rgba(28,25,23,0.25)] lg:max-w-[420px]">
+      <div class="flex items-baseline justify-between">
+        <h2 id="snapshot-title" class="m-0 text-[15px] font-semibold">The world today</h2>
+        <span class="font-mono text-xs uppercase text-stone-500"><%= Date.current.strftime("%-d %b %Y") %></span>
+      </div>
+
+      <% if @country_total.positive? %>
+        <div class="flex h-3.5 gap-0.5 overflow-hidden" role="img"
+             aria-label="Share of countries at each advisory level: <%= (1..4).map { |l| "#{@level_counts[l]} #{advisory_level_style(l)[:name]}" }.join(", ") %>">
+          <% (1..4).each do |level| %>
+            <span class="<%= advisory_level_style(level)[:dot] %>" style="width: <%= (100.0 * @level_counts[level] / @country_total).round(1) %>%"></span>
+          <% end %>
+          <span class="bg-stone-300" style="width: <%= (100.0 * @unrated_count / @country_total).round(1) %>%"></span>
+        </div>
+      <% end %>
+
+      <ul class="m-0 list-none p-0">
+        <% (1..4).each do |level| %>
+          <% style = advisory_level_style(level) %>
+          <li class="flex items-center justify-between border-t border-stone-100 py-3">
+            <span class="flex items-center gap-3 text-[15px]">
+              <span class="inline-flex h-6 w-6 items-center justify-center font-mono text-xs font-medium <%= style[:badge] %>"><%= level %></span>
+              <%= link_to style[:name], countries_path(q: { overall_level_eq: level }), class: "text-stone-900 hover:underline" %>
+            </span>
+            <span class="font-mono text-[15px] font-medium"><%= @level_counts[level] %></span>
+          </li>
         <% end %>
-      </select>
+      </ul>
+
+      <p class="m-0 text-[13px] leading-normal text-stone-500">
+        Average of all active advisories per country.<% if @unrated_count.positive? %> <%= pluralize(@unrated_count, "country") %> <%= @unrated_count == 1 ? "has" : "have" %> no current advisory.<% end %>
+      </p>
+    </aside>
+  </section>
+
+  <%# Recently updated %>
+  <% if @recent.any? %>
+    <section class="flex flex-col gap-6 pb-18 pt-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="m-0 text-3xl font-bold tracking-tight">Recently updated</h2>
+          <p class="mb-0 mt-1.5 text-base text-stone-600">The latest guidance, so you know what to expect.</p>
+        </div>
+        <%= link_to "See all countries →", countries_path, class: "text-[15px] font-semibold" %>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <% @recent.each do |advisory| %>
+          <% country = advisory.country %>
+          <% level = @averages[country.id] %>
+          <% style = advisory_level_style(level) %>
+          <%= link_to country_path(country.alpha2), class: "flex flex-col gap-4.5 border border-stone-200 bg-white p-5.5 text-stone-900 transition hover:border-stone-300 hover:text-stone-900 hover:shadow-[0_8px_24px_-12px_rgba(28,25,23,0.18)] motion-safe:hover:-translate-y-0.5" do %>
+            <span class="flex items-center justify-between gap-3 font-mono text-xs text-stone-500">
+              <span class="truncate"><%= country.region.presence || "—" %></span>
+              <span class="shrink-0 whitespace-nowrap"><%= days_ago(advisory.pub_date) %></span>
+            </span>
+            <span class="text-[22px] font-semibold tracking-tight"><%= country.name %></span>
+            <span class="inline-flex items-center gap-2 self-start px-3 py-1.5 text-[13px] font-semibold <%= style[:tint] %>">
+              <span class="h-2 w-2 <%= style[:dot] %>" aria-hidden="true"></span>
+              <% if level.to_i.between?(1, 4) %>Level <%= level %> · <% end %><%= style[:name] %>
+            </span>
+            <span class="border-t border-stone-100 pt-3.5 text-[13px] text-stone-500">
+              Latest from <%= issuer_short_name(advisory.issuer.name) %> · <%= pluralize(@source_counts[country.id].to_i, "source") %>
+            </span>
+          <% end %>
+        <% end %>
+      </div>
     </section>
+  <% end %>
+
+  <%# Map and regions %>
+  <section class="pb-18">
+    <div class="flex flex-col gap-8 bg-brand-700 p-6 text-paper sm:p-8 md:p-12">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="flex flex-col gap-3.5">
+          <h2 class="m-0 text-3xl font-bold tracking-tight md:text-[32px]">See every country at a glance</h2>
+          <p class="m-0 max-w-[460px] text-[17px] leading-relaxed text-[#D7E3DC]">Find each country by region or check the map to find the latest advisories.</p>
+        </div>
+        <%= link_to "Open the map", map_path, class: "inline-flex h-12 shrink-0 items-center self-start bg-paper px-5.5 text-[15px] font-semibold text-brand-700 hover:bg-white hover:text-brand-800 lg:self-auto" %>
+      </div>
+
+      <%= link_to map_path, class: "block transition-opacity hover:opacity-90", aria: { label: "World map of today's advisory levels. Open the interactive map" } do %>
+        <%= WorldDotMap.svg(@levels_by_country, class: "block h-auto w-full", "aria-hidden": "true", focusable: "false").html_safe %>
+      <% end %>
+
+      <nav aria-label="Browse by region" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <% (@regions + ["World"]).each do |region| %>
+          <%= link_to (region == "World" ? countries_path : countries_path(q: { region_eq: region })),
+                class: "flex h-14 items-center justify-between border border-paper/25 px-4.5 text-[15px] font-medium text-paper hover:border-paper/60 hover:bg-white/5 hover:text-paper" do %>
+            <%= region %><span aria-hidden="true" class="text-[#A7C4B5]">→</span>
+          <% end %>
+        <% end %>
+      </nav>
+    </div>
+  </section>
+
+  <%# Levels explainer %>
+  <section id="levels" class="flex scroll-mt-24 flex-col gap-6 pb-12">
+    <h2 class="m-0 text-3xl font-bold tracking-tight">What the levels mean</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <% (1..4).each do |level| %>
+        <% style = advisory_level_style(level) %>
+        <div class="flex flex-col gap-3 border border-stone-200 bg-white p-6">
+          <span class="inline-flex h-9 w-9 items-center justify-center font-mono text-base font-medium <%= style[:badge] %>"><%= level %></span>
+          <span class="text-lg font-semibold"><%= style[:name] %></span>
+          <span class="text-[15px] leading-normal text-stone-600"><%= style[:desc] %></span>
+        </div>
+      <% end %>
+    </div>
   </section>
 </div>

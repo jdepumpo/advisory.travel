@@ -24,7 +24,7 @@
   min-width: 450px;
   max-width: 650px;
   max-height: 90vh;
-  border-radius: 4px;
+  border-radius: 0;
   overflow-y: auto;
   box-sizing: border-box;
 }

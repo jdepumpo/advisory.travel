@@ -1,5 +1,5 @@
 body {
-  @apply bg-gray-100 leading-relaxed;
+  @apply bg-paper text-stone-900 font-sans leading-relaxed antialiased;
 }
 
 h1 {
@@ -19,7 +19,7 @@ p {
 }
 
 a {
-  @apply text-amber-700 outline-hidden;
+  @apply text-brand-700 outline-hidden;
 }
 
 img {

@@ -1,0 +1,24 @@
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0.45); }
+  100% { box-shadow: 0 0 0 8px rgb(22 163 74 / 0); }
+}
+
+.live-dot {
+  animation: live-pulse 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
+
+.country-search-results [aria-selected="true"] {
+  background-color: var(--color-stone-100);
+}
+
+/* Government-supplied advisory HTML on the country page */
+.advisory-body > :first-child { margin-top: 0; }
+.advisory-body > :last-child { margin-bottom: 0; }
+.advisory-body p { margin: 0 0 0.75rem; }
+.advisory-body ul, .advisory-body ol { margin: 0 0 0.75rem; padding-left: 1.25rem; list-style-position: outside; }
+.advisory-body li { margin: 0.25rem 0; }
+.advisory-body a { text-decoration: underline; text-underline-offset: 2px; }

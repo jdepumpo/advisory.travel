@@ -85,18 +85,19 @@ export default class Protomap {
                 ['linear'],
                 ['var', 'density'],
                 0,
-                ['to-color', '#e2e2e2'],
+                ['to-color', '#d6d3d1'],
                 1,
-                ['to-color', '#228b22'],
+                ['to-color', '#16a34a'],
                 2,
-                ['to-color', '#ffd800'],
+                ['to-color', '#eab308'],
                 3,
-                ['to-color', '#ff8c00'],
+                ['to-color', '#ea580c'],
                 4,
-                ['to-color', '#ae0c00']
+                ['to-color', '#b91c1c']
               ]
           ],
-          'fill-opacity': 0.5
+          // Same colours as the level chips elsewhere on the site
+          'fill-opacity': 0.55
         }
     });
 
