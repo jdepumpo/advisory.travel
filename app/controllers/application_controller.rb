@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
   # most requests never wake the Fly machine.
   EDGE_TTL = 1.day.to_i
 
-  after_action :allow_edge_caching, if: -> { request.get? && (response.successful? || response.not_modified?) }
+  after_action :allow_edge_caching, if: -> { request.get? && (response.successful? || response.status == 304) }
 
   def default_url_options
     { host: ENV["DOMAIN"] || "localhost:3000" }
